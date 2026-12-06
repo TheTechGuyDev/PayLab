@@ -107,3 +107,6 @@ export function verifyTotp(secret: string, code: string, time = Date.now()): boo
   if (!/^\d{6}$/.test(code)) return false;
   return [-1, 0, 1].some((w) => safeEqual(totpCode(secret, time + w * 30_000), code));
 }
+
+/** Webhook signature: hex HMAC-SHA256 of "<timestamp>.<raw body>". */
+export const sign = (secret: string, payload: string) => createHmac('sha256', secret).update(payload).digest('hex');

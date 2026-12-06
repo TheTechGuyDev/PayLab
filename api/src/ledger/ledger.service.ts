@@ -18,7 +18,7 @@ const NORMAL_SIDE: Record<AccountKind, 'debit' | 'credit'> = {
   merchant_available: 'credit',
   merchant_reserve: 'credit',
   bank_settlement: 'debit', // money sitting at the partner bank (asset)
-  payout_clearing: 'debit', // money sent to the bank, not yet confirmed (asset)
+  payout_clearing: 'credit', // money committed to an outgoing transfer, not yet confirmed by the bank
   fee_revenue: 'credit', // PayLab income
 };
 

@@ -193,7 +193,7 @@ export const webhookHealth = merchants.slice(0, 10).map((m, i) => ({
 }));
 
 export const pricingPlans = [
-  { name: 'Standard', transfer: '1.0%, capped at ₦1,000', card: '1.5%, capped at ₦2,000 (Phase 4)', payouts: '₦10 / ₦20 / ₦40', monthly: '₦0', merchants: 188 },
+  { name: 'Standard', transfer: '1.0%, capped at ₦1,000 (virtual accounts: 1%, capped at ₦250)', card: '1.5%, capped at ₦2,000 (Phase 4)', payouts: '₦10 / ₦20 / ₦40', monthly: '₦0', merchants: 188 },
   { name: 'Growth', transfer: '0.8%, capped at ₦800', card: '1.4%, capped at ₦2,000 (Phase 4)', payouts: '₦10 / ₦20 / ₦40', monthly: '₦15,000', merchants: 23 },
   { name: 'Enterprise', transfer: 'Custom', card: 'Custom', payouts: 'Custom', monthly: 'Custom', merchants: 3 },
 ];

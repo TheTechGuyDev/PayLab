@@ -28,7 +28,7 @@ export function Inline({ text }: { text: string }) {
 
 const LangContext = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: 'cURL', setLang: () => {} });
 
-function LangProvider({ children }: { children: React.ReactNode }) {
+export function LangProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>('cURL');
   useEffect(() => {
     try {

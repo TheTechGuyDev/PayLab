@@ -13,6 +13,12 @@ import { V1Controller } from './v1/v1.controller';
 import { ApiKeyGuard, SessionGuard } from './common/guards';
 import { IdempotencyInterceptor, RequestLogInterceptor } from './common/interceptors';
 import { config } from './config';
+import { EventsService } from './events/events.service';
+import { SimulatorBank } from './bank/bank.adapter';
+import { PaymentsService } from './payments/payments.service';
+import { PayoutsService } from './payouts/payouts.service';
+import { CheckoutController } from './payments/checkout.controller';
+import { WorkerService } from './worker/worker.service';
 
 @Controller()
 class HealthController {
@@ -31,19 +37,24 @@ class HealthController {
     JwtModule.registerAsync({ useFactory: () => ({ secret: config.jwtSecret, signOptions: { algorithm: 'HS256', issuer: 'paylab' }, verifyOptions: { algorithms: ['HS256'], issuer: 'paylab' } }) }),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
   ],
-  controllers: [HealthController, AuthController, DashboardController, V1Controller],
+  controllers: [HealthController, AuthController, DashboardController, V1Controller, CheckoutController],
   providers: [
     DbService,
     LedgerService,
     KeysService,
     AuditService,
     AuthService,
+    EventsService,
+    SimulatorBank,
+    PaymentsService,
+    PayoutsService,
+    WorkerService,
     ApiKeyGuard,
     SessionGuard,
     IdempotencyInterceptor,
     RequestLogInterceptor,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
-  exports: [DbService, LedgerService, KeysService, AuditService],
+  exports: [DbService, LedgerService, KeysService, AuditService, EventsService, PaymentsService, PayoutsService],
 })
 export class AppModule {}

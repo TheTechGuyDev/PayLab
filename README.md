@@ -9,7 +9,7 @@ API-first payment infrastructure for Nigerian platforms: e-commerce, SaaS, marke
 | Folder | What it is | Status |
 | --- | --- | --- |
 | `web/` | Next.js frontend: merchant dashboard, admin console, checkout, payment links, API docs | Phases 1 to 3 done, sample data |
-| `api/` | NestJS backend with PostgreSQL | Phase 4 done: auth, 2FA, API keys, ledger |
+| `api/` | NestJS backend with PostgreSQL | Phases 4 to 6 done: auth, keys, ledger, payments, virtual accounts, webhooks, payouts, refunds, settlements |
 | `plugins/woocommerce/` | WooCommerce payment plugin (PHP) | Phase 8 |
 | `sdks/flutter/` | Flutter/Dart SDK for mobile apps such as NOVA | Phase 8 |
 
@@ -19,8 +19,8 @@ API-first payment infrastructure for Nigerian platforms: e-commerce, SaaS, marke
 2. Admin console (sample data) ✅
 3. Checkout page, payment links page, developer docs ✅
 4. Backend: sign-in, API keys, ledger ✅
-5. Backend: payments, simulated bank accounts, webhooks
-6. Backend: payouts, refunds, settlements, reconciliation
+5. Backend: payments, simulated bank accounts, webhooks ✅
+6. Backend: payouts, refunds, settlements ✅
 7. Connect the frontend to the backend
 8. WooCommerce plugin, Flutter SDK, end-to-end tests
 
@@ -52,18 +52,21 @@ What Phase 4 gives you:
 
 - `POST /auth/signup`, `POST /auth/login`, `POST /auth/login/2fa`
 - `GET /dashboard/me`, two-factor setup, API key list, roll and IP allowlist, balances, request logs
-- `GET /v1/balance` and `GET /v1/banks` with a secret key
+- Payments with a dynamic account per payment, hosted checkout endpoints, static virtual accounts per user
+- Payouts (single and bulk) with name checks, refunds, marketplace splits, daily settlement
+- Signed webhooks with retries for 3 days, and a simulated bank with magic values (see /docs/test-mode)
+- Background jobs in the API process: webhooks every 3 s, bank checks every 15 s, settlement daily at 17:00 Lagos
 - Double-entry ledger: balanced entries enforced by the database, append-only history, no merchant overdrafts
 - Idempotency-Key support on every POST under `/v1`, hashed API keys, scrypt passwords, account lockout, hash-chained audit log
 
 ## Deploy the API to Fly.io (when ready)
 
-Fly needs a card on the account for anything beyond the $1 starter credit.
+The $1 Fly starter credit runs the API (machines stop when idle). Keep the database on Neon's free plan so it doesn't use the credit.
 
 ```bash
 cd api
 fly launch --no-deploy          # accept the existing fly.toml
-fly postgres create             # or use any hosted Postgres
+# Database: create a free Postgres on neon.tech (no card) and copy its connection string
 fly secrets set DATABASE_URL=... JWT_SECRET=... ENCRYPTION_KEY=... CORS_ORIGINS=https://thetechguydev.github.io
 fly deploy
 ```

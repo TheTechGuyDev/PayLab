@@ -1,5 +1,7 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
-import { ArrayMaxSize, IsArray, IsIP } from 'class-validator';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { ArrayMaxSize, IsArray, IsIP, IsOptional, IsString, IsUrl, Matches, MaxLength } from 'class-validator';
+import { EventsService } from '../events/events.service';
+import { SimulatorBank } from '../bank/bank.adapter';
 import { AuthService } from '../auth/auth.service';
 import { TotpCodeDto } from '../auth/auth.dto';
 import { KeysService } from '../keys/keys.service';
@@ -13,6 +15,16 @@ import { config } from '../config';
 
 class IpAllowlistDto {
   @IsArray() @ArrayMaxSize(20) @IsIP(undefined, { each: true }) ips: string[];
+}
+
+class WebhookEndpointDto {
+  @IsUrl({ require_tld: false, require_protocol: true, protocols: ['http', 'https'] }) @MaxLength(500) url: string;
+  @IsOptional() @IsArray() @IsString({ each: true }) events?: string[];
+}
+
+class SettlementAccountDto {
+  @Matches(/^\d{3,6}$/, { message: 'bank_code must be 3 to 6 digits' }) bank_code: string;
+  @Matches(/^\d{10}$/, { message: 'account_number must be 10 digits' }) account_number: string;
 }
 
 function parseMode(m: string): Mode {
@@ -30,6 +42,8 @@ export class DashboardController {
     private readonly ledger: LedgerService,
     private readonly db: DbService,
     private readonly audit: AuditService,
+    private readonly events: EventsService,
+    private readonly bank: SimulatorBank,
   ) {}
 
   @Get('me')
@@ -89,6 +103,45 @@ export class DashboardController {
       [s.businessId, parseMode(modeParam)],
     );
     return { data };
+  }
+
+  @Get('webhooks')
+  @Roles('owner', 'admin', 'developer')
+  async webhooks(@Session() s: SessionContext) {
+    return { data: await this.events.listEndpoints(s.businessId) };
+  }
+
+  @Post('webhooks/:mode')
+  @Roles('owner', 'admin', 'developer')
+  async addWebhook(@Session() s: SessionContext, @Param('mode') modeParam: string, @Body() dto: WebhookEndpointDto, @Req() req: PayLabRequest) {
+    const mode = parseMode(modeParam);
+    const endpoint = await this.events.addEndpoint(s.businessId, mode, dto.url, dto.events ?? []);
+    await this.audit.record({ actorType: 'user', actorId: s.userId, businessId: s.businessId, action: 'webhook.added', target: dto.url, ip: clientIp(req) });
+    return endpoint; // includes the signing secret, shown once
+  }
+
+  @Delete('webhooks/:id')
+  @Roles('owner', 'admin', 'developer')
+  removeWebhook(@Session() s: SessionContext, @Param('id') id: string) {
+    return this.events.removeEndpoint(s.businessId, id);
+  }
+
+  @Get('webhooks/deliveries/:mode')
+  @Roles('owner', 'admin', 'developer')
+  async deliveries(@Session() s: SessionContext, @Param('mode') modeParam: string) {
+    return { data: await this.events.recentDeliveries(s.businessId, parseMode(modeParam)) };
+  }
+
+  @Put('settlement-account')
+  @Roles('owner')
+  async settlementAccount(@Session() s: SessionContext, @Body() dto: SettlementAccountDto, @Req() req: PayLabRequest) {
+    const { accountName } = await this.bank.nameEnquiry(dto.bank_code, dto.account_number);
+    await this.db.query(
+      'UPDATE businesses SET settlement_bank_code = $2, settlement_account_number = $3, settlement_account_name = $4 WHERE id = $1',
+      [s.businessId, dto.bank_code, dto.account_number, accountName],
+    );
+    await this.audit.record({ actorType: 'user', actorId: s.userId, businessId: s.businessId, action: 'settlement_account.changed', target: `${dto.bank_code}/${dto.account_number}`, ip: clientIp(req) });
+    return { bank_code: dto.bank_code, account_number: dto.account_number, account_name: accountName };
   }
 
   private async assertLive(businessId: string) {

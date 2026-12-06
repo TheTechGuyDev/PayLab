@@ -3,6 +3,8 @@ import { Client } from 'pg';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 
+process.env.NODE_ENV = 'test';
+process.env.ALLOW_PRIVATE_WEBHOOKS = 'true';
 process.env.DATABASE_URL ??= 'postgres://paylab:paylab@localhost:5432/paylab_test';
 process.env.JWT_SECRET ??= 'test-secret-test-secret-test-secret-test-secret';
 process.env.ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
