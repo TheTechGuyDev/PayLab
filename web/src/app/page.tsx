@@ -16,6 +16,9 @@ export default function Home() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <Logo />
         <nav aria-label="Top" className="flex items-center gap-3">
+          <Link href="/docs/" className="hidden text-sm font-medium text-ink hover:text-brand sm:inline">
+            Docs
+          </Link>
           <Link href="/login/" className="btn-secondary">
             Sign in
           </Link>
@@ -39,6 +42,9 @@ export default function Home() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/dashboard/" className="btn-primary">
               Open merchant dashboard
+            </Link>
+            <Link href="/docs/" className="btn-secondary">
+              Read the API docs
             </Link>
             <Link href="/admin/" className="btn-secondary">
               Open admin console

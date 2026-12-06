@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { Badge, PageHeader } from '@/components/ui';
 import { Icon } from '@/components/icons';
@@ -43,6 +44,9 @@ export default function PaymentLinksPage() {
                   <dd className="font-medium">{naira(l.collected, { compact: true })}</dd>
                 </div>
               </dl>
+              <Link href={`/pay/?link=${l.slug}`} className="text-sm font-medium text-brand hover:underline">
+                Open payment page
+              </Link>
               <div className="flex items-center gap-2">
                 <code className="flex h-9 flex-1 items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-lg bg-canvas px-3 font-mono text-xs">{url}</code>
                 <button

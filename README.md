@@ -8,8 +8,8 @@ API-first payment infrastructure for Nigerian platforms: e-commerce, SaaS, marke
 
 | Folder | What it is | Status |
 | --- | --- | --- |
-| `web/` | Next.js frontend: merchant dashboard, admin console, docs (Phase 3) | Phases 1 and 2 done, sample data |
-| `api/` | NestJS backend with PostgreSQL and Redis | Phases 4 to 6 |
+| `web/` | Next.js frontend: merchant dashboard, admin console, checkout, payment links, API docs | Phases 1 to 3 done, sample data |
+| `api/` | NestJS backend with PostgreSQL | Phase 4 done: auth, 2FA, API keys, ledger |
 | `plugins/woocommerce/` | WooCommerce payment plugin (PHP) | Phase 8 |
 | `sdks/flutter/` | Flutter/Dart SDK for mobile apps such as NOVA | Phase 8 |
 
@@ -17,8 +17,8 @@ API-first payment infrastructure for Nigerian platforms: e-commerce, SaaS, marke
 
 1. Merchant dashboard (sample data) ✅
 2. Admin console (sample data) ✅
-3. Checkout page, payment links page, developer docs
-4. Backend: sign-in, API keys, ledger
+3. Checkout page, payment links page, developer docs ✅
+4. Backend: sign-in, API keys, ledger ✅
 5. Backend: payments, simulated bank accounts, webhooks
 6. Backend: payouts, refunds, settlements, reconciliation
 7. Connect the frontend to the backend
@@ -33,6 +33,40 @@ npm run dev
 ```
 
 Open http://localhost:3000. The merchant dashboard is at `/dashboard`, the admin console at `/admin`.
+
+## Run the API locally
+
+Needs Node 22 and PostgreSQL 16.
+
+```bash
+cd api
+cp .env.example .env        # then set your own secrets
+npm install
+npm run build
+npm run migrate
+npm start                   # http://localhost:8080/health
+npm test                    # uses DATABASE_URL, default postgres://paylab:paylab@localhost:5432/paylab_test
+```
+
+What Phase 4 gives you:
+
+- `POST /auth/signup`, `POST /auth/login`, `POST /auth/login/2fa`
+- `GET /dashboard/me`, two-factor setup, API key list, roll and IP allowlist, balances, request logs
+- `GET /v1/balance` and `GET /v1/banks` with a secret key
+- Double-entry ledger: balanced entries enforced by the database, append-only history, no merchant overdrafts
+- Idempotency-Key support on every POST under `/v1`, hashed API keys, scrypt passwords, account lockout, hash-chained audit log
+
+## Deploy the API to Fly.io (when ready)
+
+Fly needs a card on the account for anything beyond the $1 starter credit.
+
+```bash
+cd api
+fly launch --no-deploy          # accept the existing fly.toml
+fly postgres create             # or use any hosted Postgres
+fly secrets set DATABASE_URL=... JWT_SECRET=... ENCRYPTION_KEY=... CORS_ORIGINS=https://thetechguydev.github.io
+fly deploy
+```
 
 ## Preview on GitHub Pages
 

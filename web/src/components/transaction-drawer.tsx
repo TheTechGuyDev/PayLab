@@ -14,7 +14,7 @@ export function TransactionDrawer({ tx, onClose }: { tx: Transaction | null; onC
     { label: 'Customer chose bank transfer', done: true },
     { label: 'Bank credit received', done: tx.status !== 'pending' && tx.status !== 'failed' },
     { label: 'Confirmed with bank status query', done: tx.status === 'successful' || tx.status === 'refunded' },
-    { label: 'Webhook charge.success delivered', done: tx.status === 'successful' || tx.status === 'refunded' },
+    { label: 'Webhook payment.succeeded delivered', done: tx.status === 'successful' || tx.status === 'refunded' },
   ];
   return (
     <>

@@ -246,7 +246,7 @@ export const webhookEndpoints = [
   {
     id: 'we_1',
     url: 'https://adestores.example/api/paylab/webhook',
-    events: ['charge.success', 'transfer.success', 'transfer.failed', 'refund.processed'],
+    events: ['payment.succeeded', 'payout.succeeded', 'payout.failed', 'refund.processed'],
     status: 'active' as const,
     successRate: 99.2,
   },
@@ -254,7 +254,7 @@ export const webhookEndpoints = [
 
 export const webhookDeliveries = transactions.slice(0, 10).map((t, i) => ({
   id: `evt_${i + 1}`,
-  event: t.status === 'failed' ? 'charge.failed' : 'charge.success',
+  event: t.status === 'failed' ? 'payment.failed' : 'payment.succeeded',
   reference: t.reference,
   httpStatus: i === 3 ? 500 : 200,
   attempts: i === 3 ? 3 : 1,

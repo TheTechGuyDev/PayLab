@@ -170,11 +170,11 @@ export const ledgerAccounts = [
 ];
 
 export const journal = [
-  { id: 'je_9012', event: 'charge.success', source: 'ADS-20931', debit: '1000 Bank settlement', credit: '2000 Merchant pending / 4000 Fee revenue', amount: 4_500_000, at: minutesAgo(3) },
-  { id: 'je_9011', event: 'transfer.initiated', source: 'PO-48211', debit: '2010 Merchant available', credit: '1100 Payout clearing', amount: 2_000_000, at: minutesAgo(5) },
+  { id: 'je_9012', event: 'payment.succeeded', source: 'ADS-20931', debit: '1000 Bank settlement', credit: '2000 Merchant pending / 4000 Fee revenue', amount: 4_500_000, at: minutesAgo(3) },
+  { id: 'je_9011', event: 'payout.created', source: 'PO-48211', debit: '2010 Merchant available', credit: '1100 Payout clearing', amount: 2_000_000, at: minutesAgo(5) },
   { id: 'je_9010', event: 'settlement.run', source: 'ST-2026-12-05', debit: '2000 Merchant pending', credit: '2010 Merchant available', amount: 412_000_000, at: minutesAgo(140) },
   { id: 'je_9009', event: 'refund.processed', source: 'RF-118', debit: '2010 Merchant available', credit: '1000 Bank settlement', amount: 1_250_000, at: minutesAgo(200) },
-  { id: 'je_9008', event: 'transfer.success', source: 'PO-48207', debit: '1100 Payout clearing', credit: '1000 Bank settlement', amount: 8_500_000, at: minutesAgo(260) },
+  { id: 'je_9008', event: 'payout.succeeded', source: 'PO-48207', debit: '1100 Payout clearing', credit: '1000 Bank settlement', amount: 8_500_000, at: minutesAgo(260) },
 ];
 
 export const partners = [

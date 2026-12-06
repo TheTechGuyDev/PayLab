@@ -86,7 +86,7 @@ export function PayoutModal({ open, onClose }: { open: boolean; onClose: () => v
           </div>
         </div>
       ) : (
-        <Done title="Payout queued (test mode)" body={`${naira(kobo)} to ${account}. You will get a transfer.success webhook when the simulated bank confirms.`} onClose={close} />
+        <Done title="Payout queued (test mode)" body={`${naira(kobo)} to ${account}. You will get a payout.succeeded webhook when the simulated bank confirms.`} onClose={close} />
       )}
     </Modal>
   );

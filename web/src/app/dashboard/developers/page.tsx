@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { Badge, CopyField, DataTable, Field, Notice, PageHeader, Section, Tabs, type Column } from '@/components/ui';
 import { useMode } from '@/components/shell';
@@ -84,13 +85,13 @@ export default function DevelopersPage() {
           </Section>
           <Section title="Quick test">
             <pre className="overflow-x-auto rounded-lg bg-side p-4 font-mono text-[13px] leading-relaxed text-[#E6EDF3]">
-{`curl https://api.paylab.example/v1/payments \\
+{`curl https://paylab-api.fly.dev/v1/payments \\
   -H "Authorization: Bearer ${apiKeys.test.secret.slice(0, 12)}..." \\
   -H "Idempotency-Key: order_1001" \\
   -H "Content-Type: application/json" \\
   -d '{ "amount": 4500000, "currency": "NGN", "email": "buyer@example.com", "reference": "order_1001" }'`}
             </pre>
-            <p className="mt-3 text-sm text-ink-soft">Amounts are in kobo: 4500000 = ₦45,000. Full docs arrive in Phase 3.</p>
+            <p className="mt-3 text-sm text-ink-soft">Amounts are in kobo: 4500000 = ₦45,000. See the <Link href="/docs/quickstart/" className="font-medium text-brand hover:underline">quickstart</Link>.</p>
           </Section>
         </div>
       ) : null}
@@ -134,7 +135,7 @@ export default function DevelopersPage() {
               const kobo = Math.round(Number(simAmount) * 100);
               setSimResult(
                 simOutcome === 'success'
-                  ? `Credit of ${naira(kobo)} to ${simAccount} confirmed. Ledger updated, charge.success webhook queued.`
+                  ? `Credit of ${naira(kobo)} to ${simAccount} confirmed. Ledger updated, payment.succeeded webhook queued.`
                   : simOutcome === 'mismatch'
                     ? `Credit of ${naira(kobo)} received but did not match the expected amount. Payment moved to review.`
                     : `Transfer to ${simAccount} timed out at the bank. Payment stays pending and PayLab will re-query the bank.`,
