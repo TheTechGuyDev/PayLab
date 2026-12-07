@@ -6,6 +6,8 @@ import { newId } from '../common/ids';
 import { decrypt, encrypt, randomHex, sign } from '../common/crypto';
 import { errors } from '../common/errors';
 import type { Mode } from '../common/context';
+import { EmailService } from '../email/email.service';
+import type { ReceiptInput } from '../email/templates';
 
 export const EVENT_TYPES = [
   'payment.succeeded',
@@ -38,7 +40,10 @@ function privateAddress(ip: string) {
 export class EventsService {
   private readonly log = new Logger('Webhooks');
 
-  constructor(private readonly db: DbService) {}
+  constructor(
+    private readonly db: DbService,
+    private readonly email: EmailService,
+  ) {}
 
   /** Record an event and queue a delivery for every subscribed endpoint. Call inside the money transaction. */
   async emit(businessId: string, mode: Mode, type: EventType, data: Record<string, unknown>, client?: Queryable) {
@@ -52,6 +57,8 @@ export class EventsService {
     for (const e of endpoints) {
       await this.db.query(`INSERT INTO webhook_deliveries (id, event_id, endpoint_id, status) VALUES ($1,$2,$3,'pending')`, [newId('whd'), id, e.id], client);
     }
+    // Receipts go out for every successful payment, whether or not the merchant uses webhooks.
+    if (type === 'payment.succeeded') await this.email.queuePaymentEmails(businessId, mode, data as unknown as ReceiptInput['payment'], client);
     return id;
   }
 

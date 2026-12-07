@@ -6,6 +6,7 @@ import { DbService } from '../db/db.service';
 import { LedgerService } from '../ledger/ledger.service';
 import { PaymentsService } from '../payments/payments.service';
 import { AuditService } from '../common/audit.service';
+import { EventsService } from '../events/events.service';
 import { errors } from '../common/errors';
 import { clientIp, type PayLabRequest } from '../common/context';
 import type { SessionClaims } from '../common/guards';
@@ -71,6 +72,7 @@ export class AdminController {
     private readonly ledger: LedgerService,
     private readonly payments: PaymentsService,
     private readonly audit: AuditService,
+    private readonly events: EventsService,
   ) {}
 
   @Get('me')
@@ -202,7 +204,9 @@ export class AdminController {
           ...(fee ? [{ account: { businessId: null, kind: 'fee_revenue' as const }, direction: 'credit' as const, amount: fee }] : []),
         ] }, c);
         const r = (await c.query(`UPDATE payments SET status = 'succeeded', fee = $2, channel = 'bank_transfer', paid_at = now(), updated_at = now() WHERE id = $1 RETURNING *`, [p.id, fee])).rows[0];
-        return S.payment(r);
+        const body = S.payment(r);
+        await this.events.emit(p.business_id, p.mode, 'payment.succeeded', body, c);
+        return body;
       }
       // Refund to the sender: the money leaves through the payout clearing account.
       await this.ledger.post({ mode: p.mode, eventType: 'review.refunded', sourceId: p.id, lines: [

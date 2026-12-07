@@ -14,6 +14,7 @@ import { ApiKeyGuard, SessionGuard } from './common/guards';
 import { IdempotencyInterceptor, RequestLogInterceptor } from './common/interceptors';
 import { config } from './config';
 import { EventsService } from './events/events.service';
+import { EmailService } from './email/email.service';
 import { SimulatorBank } from './bank/bank.adapter';
 import { PaymentsService } from './payments/payments.service';
 import { PayoutsService } from './payouts/payouts.service';
@@ -48,6 +49,7 @@ class HealthController {
     AuditService,
     AuthService,
     EventsService,
+    EmailService,
     SimulatorBank,
     PaymentsService,
     PayoutsService,

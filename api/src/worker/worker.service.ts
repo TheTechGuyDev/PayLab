@@ -2,11 +2,13 @@ import { Injectable, Logger, OnApplicationShutdown, OnModuleInit } from '@nestjs
 import { EventsService } from '../events/events.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PayoutsService } from '../payouts/payouts.service';
+import { EmailService } from '../email/email.service';
 
 /**
  * Background jobs, run inside the API process (fine for one machine; move to a
  * separate worker with a queue once there are several machines).
  * - every 3 s: deliver due webhooks
+ * - every 5 s: send queued emails (receipts)
  * - every 15 s: resolve simulated bank timeouts, expire unpaid payments, check payouts
  * - daily at 17:00 Lagos: settle merchants
  */
@@ -21,11 +23,13 @@ export class WorkerService implements OnModuleInit, OnApplicationShutdown {
     private readonly events: EventsService,
     private readonly payments: PaymentsService,
     private readonly payouts: PayoutsService,
+    private readonly email: EmailService,
   ) {}
 
   onModuleInit() {
     if (process.env.WORKER === 'off' || process.env.NODE_ENV === 'test') return;
     this.every('webhooks', 3_000, () => this.events.dispatchDue());
+    this.every('email', 5_000, () => this.email.dispatchDue());
     this.every('sweeps', 15_000, async () => {
       await this.payments.sweep();
       await this.payouts.sweep();

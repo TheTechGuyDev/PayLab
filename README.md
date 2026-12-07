@@ -65,6 +65,7 @@ The smoke test signs up a merchant, takes a transfer, a card payment and an unde
 | `ENCRYPTION_KEY` | `openssl rand -base64 32` (must be 32 bytes, base64) |
 | `CORS_ORIGINS` | Comma separated, for example `https://thetechguydev.github.io` |
 | `WEB_URL` | Where checkout pages live. Defaults to the GitHub Pages URL |
+| `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME` | Optional. Sends branded payment receipts to payers and merchants through Brevo. Without them, receipts are skipped |
 
 The API refuses to start if any of the first three are missing or malformed.
 
