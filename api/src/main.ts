@@ -36,6 +36,10 @@ export function configure(app: INestApplication) {
 }
 
 async function main() {
+  // Fail at boot, not mid-request, if a secret is missing or malformed.
+  void config.databaseUrl;
+  void config.jwtSecret;
+  void config.encryptionKey;
   const app = configure(await NestFactory.create(AppModule, { bodyParser: true }));
   app.enableShutdownHooks();
   await app.listen(config.port, '0.0.0.0');

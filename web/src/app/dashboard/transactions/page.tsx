@@ -1,49 +1,55 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, DataTable, PageHeader, Pager, TableToolbar, useTable, type Column } from '@/components/ui';
+import { Badge, PageHeader, type Column } from '@/components/ui';
 import { TestBanner } from '@/components/shell';
 import { Icon } from '@/components/icons';
+import { DemoBanner, useSession } from '@/components/merchant-session';
+import { PagedTable } from '@/components/list';
 import { TransactionDrawer } from '@/components/transaction-drawer';
-import { transactions, type Transaction } from '@/lib/mock-merchant';
+import { usePaged } from '@/lib/use-api';
+import type { Payment } from '@/lib/types';
 import { dateTime, naira } from '@/lib/format';
 import { downloadCsv } from '@/lib/csv';
 
-const columns: Column<Transaction>[] = [
+const channelName: Record<string, string> = { bank_transfer: 'Bank transfer', virtual_account: 'Virtual account', card: 'Card' };
+
+const columns: Column<Payment>[] = [
   { key: 'ref', header: 'Reference', render: (t) => <span className="font-mono text-[13px]">{t.reference}</span> },
-  { key: 'customer', header: 'Customer', render: (t) => (
-    <div>
-      <div>{t.customer.name}</div>
-      <div className="text-xs text-ink-soft">{t.customer.email}</div>
-    </div>
-  ) },
-  { key: 'channel', header: 'Channel', render: (t) => t.channel },
+  { key: 'customer', header: 'Customer', render: (t) => t.email },
+  { key: 'channel', header: 'Channel', render: (t) => (t.channel ? channelName[t.channel] : <span className="text-ink-soft">-</span>) },
   { key: 'amount', header: 'Amount', render: (t) => naira(t.amount), align: 'right' },
   { key: 'fee', header: 'Fee', render: (t) => <span className="text-ink-soft">{naira(t.fee)}</span>, align: 'right' },
   { key: 'status', header: 'Status', render: (t) => <Badge status={t.status} /> },
-  { key: 'date', header: 'Date', render: (t) => <span className="text-ink-soft">{dateTime(t.createdAt)}</span> },
+  { key: 'date', header: 'Date', render: (t) => <span className="text-ink-soft">{dateTime(t.created_at)}</span> },
 ];
 
-const search = (t: Transaction) => `${t.reference} ${t.customer.name} ${t.customer.email} ${t.channel} |${t.status}|`;
+const statuses = [
+  ['', 'All statuses'], ['succeeded', 'Succeeded'], ['pending', 'Pending'], ['processing', 'Processing'], ['requires_review', 'Needs review'],
+  ['failed', 'Failed'], ['expired', 'Expired'], ['partially_refunded', 'Part refunded'], ['refunded', 'Refunded'],
+];
 
 export default function TransactionsPage() {
-  const table = useTable(transactions, { search });
-  const [tx, setTx] = useState<Transaction | null>(null);
+  const { base } = useSession();
+  const [status, setStatus] = useState('');
+  const list = usePaged<Payment>(`${base}/payments?limit=25${status ? `&status=${status}` : ''}`);
+  const [tx, setTx] = useState<Payment | null>(null);
 
   return (
     <>
       <PageHeader
         title="Transactions"
-        description="Every payment your customers made, with its status as confirmed by the bank."
+        description="Every payment, with its status as confirmed by the bank."
         actions={
           <button
             type="button"
             className="btn-secondary"
+            disabled={!list.rows.length}
             onClick={() =>
               downloadCsv(
                 'paylab-transactions.csv',
-                ['Reference', 'Customer', 'Email', 'Channel', 'Amount (NGN)', 'Fee (NGN)', 'Status', 'Date'],
-                transactions.map((t) => [t.reference, t.customer.name, t.customer.email, t.channel, t.amount / 100, t.fee / 100, t.status, t.createdAt]),
+                ['Reference', 'Email', 'Channel', 'Amount (NGN)', 'Fee (NGN)', 'Status', 'Created', 'Paid'],
+                list.rows.map((t) => [t.reference, t.email, t.channel ?? '', t.amount / 100, t.fee / 100, t.status, t.created_at, t.paid_at ?? '']),
               )
             }
           >
@@ -52,26 +58,20 @@ export default function TransactionsPage() {
           </button>
         }
       />
+      <DemoBanner />
       <TestBanner />
       <section className="card overflow-hidden">
-        <TableToolbar
-          query={table.query}
-          onQuery={table.setQuery}
-          placeholder="Search reference, customer or email"
-          filter={table.filter}
-          onFilter={table.setFilter}
-          filters={[
-            { value: 'all', label: 'All statuses' },
-            { value: 'successful', label: 'Successful' },
-            { value: 'pending', label: 'Pending' },
-            { value: 'failed', label: 'Failed' },
-            { value: 'refunded', label: 'Refunded' },
-          ]}
-        />
-        <DataTable columns={columns} rows={table.visible} onRowClick={setTx} empty="No transactions match your search." />
-        <Pager page={table.page} pages={table.pages} total={table.total} onPage={table.setPage} />
+        <div className="flex flex-wrap items-center gap-3 px-4 pb-3 pt-4">
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
+            Status
+            <select className="input w-auto pr-8" value={status} onChange={(e) => setStatus(e.target.value)}>
+              {statuses.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
+        </div>
+        <PagedTable list={list} columns={columns} onRowClick={setTx} empty="No payments match." />
       </section>
-      <TransactionDrawer tx={tx} onClose={() => setTx(null)} />
+      <TransactionDrawer tx={tx} onClose={() => setTx(null)} onChanged={list.reload} />
     </>
   );
 }

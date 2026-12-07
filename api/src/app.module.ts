@@ -19,6 +19,9 @@ import { PaymentsService } from './payments/payments.service';
 import { PayoutsService } from './payouts/payouts.service';
 import { CheckoutController } from './payments/checkout.controller';
 import { WorkerService } from './worker/worker.service';
+import { LinksService } from './payments/links.service';
+import { DashboardDataController } from './dashboard/data.controller';
+import { AdminController, StaffGuard } from './admin/admin.controller';
 
 @Controller()
 class HealthController {
@@ -37,7 +40,7 @@ class HealthController {
     JwtModule.registerAsync({ useFactory: () => ({ secret: config.jwtSecret, signOptions: { algorithm: 'HS256', issuer: 'paylab' }, verifyOptions: { algorithms: ['HS256'], issuer: 'paylab' } }) }),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
   ],
-  controllers: [HealthController, AuthController, DashboardController, V1Controller, CheckoutController],
+  controllers: [HealthController, AuthController, DashboardController, DashboardDataController, AdminController, V1Controller, CheckoutController],
   providers: [
     DbService,
     LedgerService,
@@ -49,6 +52,8 @@ class HealthController {
     PaymentsService,
     PayoutsService,
     WorkerService,
+    LinksService,
+    StaffGuard,
     ApiKeyGuard,
     SessionGuard,
     IdempotencyInterceptor,

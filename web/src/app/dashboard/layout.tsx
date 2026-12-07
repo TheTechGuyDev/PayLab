@@ -1,8 +1,9 @@
 'use client';
 
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AppShell, Avatar, ModeProvider, ModeToggle, type NavItem } from '@/components/shell';
-import { business } from '@/lib/mock-merchant';
+import { MerchantSession, useSession } from '@/components/merchant-session';
+import { session } from '@/lib/api';
 
 const nav: NavItem[] = [
   { href: '/dashboard/', label: 'Home', icon: 'home' },
@@ -21,24 +22,44 @@ const footerNav: NavItem[] = [
   { href: '/dashboard/settings/', label: 'Settings', icon: 'settings' },
 ];
 
+function Shell({ children }: { children: React.ReactNode }) {
+  const { me } = useSession();
+  const router = useRouter();
+  const name = `${me.user.first_name} ${me.user.last_name}`;
+  return (
+    <AppShell
+      nav={nav}
+      footerNav={footerNav}
+      sub={me.business.name}
+      topRight={
+        <>
+          <ModeToggle />
+          <button
+            type="button"
+            className="flex items-center gap-2 rounded-lg p-1 hover:bg-canvas"
+            aria-label={`Signed in as ${name}. Sign out`}
+            title="Sign out"
+            onClick={() => {
+              session.clear();
+              router.push('/login/');
+            }}
+          >
+            <Avatar name={name} />
+          </button>
+        </>
+      }
+    >
+      {children}
+    </AppShell>
+  );
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <ModeProvider>
-      <AppShell
-        nav={nav}
-        footerNav={footerNav}
-        sub={business.name}
-        topRight={
-          <>
-            <ModeToggle />
-            <Link href="/login/" className="flex items-center gap-2 rounded-lg p-1 hover:bg-canvas" aria-label={`Signed in as ${business.owner}. Sign out`}>
-              <Avatar name={business.owner} />
-            </Link>
-          </>
-        }
-      >
-        {children}
-      </AppShell>
+      <MerchantSession>
+        <Shell>{children}</Shell>
+      </MerchantSession>
     </ModeProvider>
   );
 }

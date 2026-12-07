@@ -8,6 +8,7 @@
     "build": "rm -rf dist && tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "migrate": "node dist/db/migrate.js",
+    "make-staff": "node dist/scripts/make-staff.js",
     "dev": "npm run build && npm run migrate && npm start",
     "test": "npm run build && node --test --test-concurrency=1 dist/test/*.test.js"
   },

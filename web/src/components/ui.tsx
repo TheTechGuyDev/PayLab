@@ -7,6 +7,13 @@ import { Icon, type IconName } from './icons';
 
 const tone: Record<string, string> = {
   successful: 'bg-brand-tint text-brand',
+  succeeded: 'bg-brand-tint text-brand',
+  paid: 'bg-brand-tint text-brand',
+  delivered: 'bg-brand-tint text-brand',
+  settled_to_balance: 'bg-brand-tint text-brand',
+  paying: 'bg-warn-bg text-warn-ink',
+  requires_review: 'bg-warn-bg text-warn-ink',
+  partially_refunded: 'bg-info-bg text-info-ink',
   settled: 'bg-brand-tint text-brand',
   processed: 'bg-brand-tint text-brand',
   active: 'bg-brand-tint text-brand',
@@ -37,6 +44,9 @@ const tone: Record<string, string> = {
 };
 
 const labels: Record<string, string> = {
+  requires_review: 'Needs review',
+  partially_refunded: 'Part refunded',
+  settled_to_balance: 'To balance',
   pending_kyc: 'Pending KYC',
   needs_review: 'Needs review',
   review: 'In review',

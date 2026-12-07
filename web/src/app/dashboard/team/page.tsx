@@ -1,41 +1,40 @@
 'use client';
 
-import { useState } from 'react';
-import { Badge, DataTable, Field, Modal, Notice, PageHeader, Section, type Column } from '@/components/ui';
+import { Badge, DataTable, PageHeader, Section, type Column } from '@/components/ui';
 import { Avatar } from '@/components/shell';
-import { roles, team } from '@/lib/mock-merchant';
-import { dateTime } from '@/lib/format';
+import { DemoBanner, LoadState } from '@/components/merchant-session';
+import { useApi } from '@/lib/use-api';
+import { roles } from '@/lib/mock-merchant';
+import type { Page } from '@/lib/types';
 
-type Member = (typeof team)[number];
+interface Member { id: string; first_name: string; last_name: string; email: string; role: string; two_factor_enabled: boolean }
 
 const columns: Column<Member>[] = [
   { key: 'name', header: 'Member', render: (m) => (
     <div className="flex items-center gap-3">
-      <Avatar name={m.name} />
+      <Avatar name={`${m.first_name} ${m.last_name}`} />
       <div>
-        <div>{m.name}</div>
+        <div>{m.first_name} {m.last_name}</div>
         <div className="text-xs text-ink-soft">{m.email}</div>
       </div>
     </div>
   ) },
-  { key: 'role', header: 'Role', render: (m) => m.role },
-  { key: '2fa', header: '2FA', render: (m) => <Badge status={m.twoFactor ? 'active' : 'pending'}>{m.twoFactor ? 'On' : 'Off'}</Badge> },
-  { key: 'last', header: 'Last active', render: (m) => <span className="text-ink-soft">{dateTime(m.lastActive)}</span> },
+  { key: 'role', header: 'Role', render: (m) => <span className="capitalize">{m.role}</span> },
+  { key: '2fa', header: '2FA', render: (m) => <Badge status={m.two_factor_enabled ? 'active' : 'pending'}>{m.two_factor_enabled ? 'On' : 'Off'}</Badge> },
 ];
 
 export default function TeamPage() {
-  const [open, setOpen] = useState(false);
-  const [sent, setSent] = useState(false);
+  const team = useApi<Page<Member>>('/dashboard/data/test/team');
   return (
     <>
-      <PageHeader
-        title="Team"
-        description="Invite people and choose what each person can do."
-        actions={<button type="button" className="btn-primary" onClick={() => setOpen(true)}>Invite member</button>}
-      />
+      <PageHeader title="Team" description="People who can sign in to this business, and what each role can do." />
+      <DemoBanner />
       <section className="card overflow-hidden">
-        <DataTable columns={columns} rows={team} />
+        <LoadState loading={team.loading} error={team.error}>
+          <DataTable columns={columns} rows={team.data?.data ?? []} />
+        </LoadState>
       </section>
+      <p className="text-sm text-ink-soft">Inviting team members by email arrives with live mode. Until then, each test account has one owner.</p>
       <Section title="Roles">
         <ul className="divide-y divide-line-soft text-sm">
           {roles.map((r) => (
@@ -46,21 +45,6 @@ export default function TeamPage() {
           ))}
         </ul>
       </Section>
-      <Modal open={open} title="Invite a team member" onClose={() => { setOpen(false); setSent(false); }}>
-        {sent ? (
-          <Notice kind="good">Invite sent. They must turn on 2FA before they can see money pages.</Notice>
-        ) : (
-          <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); setSent(true); }}>
-            <Field label="Email"><input className="input" type="email" required /></Field>
-            <Field label="Role">
-              <select className="input">
-                {roles.filter((r) => r.name !== 'Owner').map((r) => <option key={r.name}>{r.name}</option>)}
-              </select>
-            </Field>
-            <button type="submit" className="btn-primary">Send invite</button>
-          </form>
-        )}
-      </Modal>
     </>
   );
 }

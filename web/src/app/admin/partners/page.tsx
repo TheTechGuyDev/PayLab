@@ -8,6 +8,7 @@ export default function PartnersPage() {
   return (
     <>
       <PageHeader title="Bank partners" description="Licensed institutions that hold and move the money. PayLab routes each request to the healthiest partner." />
+      <Notice kind="info">Sample data. This screen goes live once PayLab has a licensed bank partner and real KYC checks.</Notice>
       <Notice kind="info">All partners are simulated adapters until a partner bank agreement and CBN authorisation are in place.</Notice>
       <div className="grid gap-4 lg:grid-cols-3">
         {partners.map((p) => (

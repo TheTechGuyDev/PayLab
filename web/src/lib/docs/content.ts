@@ -324,13 +324,13 @@ bool verifyPayLab(String rawBody, String timestamp, String signature, String sec
         ordered: true,
         items: [
           'When the customer clicks Pay, your server calls `POST /payments` with the order total and your order ID as `reference`.',
-          'Redirect the customer to `checkout_url` (or open it in a popup with the JS SDK).',
+          'Redirect the customer to `checkout_url`. PayLab sends them back to your `callback_url` with `?reference=` when they finish.',
           'On `payment.succeeded`, call `GET /payments/verify/{reference}`, check the amount, mark the order paid.',
           'For returns, call `POST /refunds`.',
         ],
       },
       { t: 'code', call: { method: 'POST', path: '/payments', body: { amount: 1875000, email: 'buyer@example.com', reference: 'wc_order_5521', callback_url: 'https://shop.example/checkout/order-received/5521', metadata: { order_id: 5521, items: 3 } } } },
-      { t: 'note', kind: 'info', text: 'Using WooCommerce? The PayLab plugin (Phase 8) does all of this for you: install, paste your keys, done.' },
+      { t: 'note', kind: 'info', text: 'Using WooCommerce? The PayLab plugin does all of this for you. See the WooCommerce page under Plugins and SDKs.' },
     ],
   },
   {
@@ -425,6 +425,125 @@ bool verifyPayLab(String rawBody, String timestamp, String signature, String sec
 
   /* ------------------------------------------------------------------ */
   /* API reference                                                       */
+  /* ------------------------------------------------------------------ */
+  /* Plugins and SDKs                                                    */
+  /* ------------------------------------------------------------------ */
+  {
+    slug: 'woocommerce',
+    group: 'Plugins and SDKs',
+    title: 'WooCommerce plugin',
+    lead: 'Take PayLab payments in a WordPress store without writing code. Works with the classic and block checkout.',
+    blocks: [
+      { t: 'h2', text: 'Install' },
+      {
+        t: 'list',
+        ordered: true,
+        items: [
+          'Download `paylab-for-woocommerce.zip` from the PayLab GitHub repository (folder `plugins/woocommerce`, or run `build.sh` there).',
+          'In WordPress, open Plugins, Add New, Upload Plugin. Choose the zip, install, then activate.',
+          'In WooCommerce, Settings, General, set the currency to Nigerian naira. PayLab only shows for Naira stores.',
+          'Open WooCommerce, Settings, Payments, PayLab. Paste your secret key from the PayLab dashboard (Developers, API keys).',
+          'Copy the webhook URL shown under "Webhook signing secret". In the PayLab dashboard, Developers, Webhooks, add it, then paste the signing secret it shows you back into WordPress.',
+          'Tick Enable and save.',
+        ],
+      },
+      { t: 'h2', text: 'What happens at checkout' },
+      {
+        t: 'table',
+        head: ['Step', 'What the plugin does'],
+        rows: [
+          ['Customer places the order', 'Creates a PayLab payment for the order total, with reference `wc_{order id}_{random}`, and sends the customer to the PayLab checkout.'],
+          ['Customer pays', 'PayLab sends them back to your store. The plugin verifies the payment with the API before marking the order paid.'],
+          ['Customer closes the tab', 'The signed `payment.succeeded` webhook completes the order anyway.'],
+          ['Customer sends the wrong amount', 'The order goes On hold with a note. PayLab holds the money for review.'],
+          ['You refund in WooCommerce', 'The plugin calls `POST /refunds`. Full and partial refunds both work.'],
+        ],
+      },
+      { t: 'note', kind: 'info', text: 'The plugin never trusts the browser or the webhook body on its own. Every status change is confirmed with `GET /payments/verify/{reference}` first.' },
+      { t: 'h2', text: 'Test it' },
+      {
+        t: 'list',
+        items: [
+          'Place an order. On the PayLab checkout, choose Simulate payment, or pay with test card `5060 9900 0000 0001`.',
+          'Use card `5060 9900 0000 0002` to see a decline: the order stays Pending payment and the customer can try again.',
+          'Turn on the Debug log setting to see every PayLab request in WooCommerce, Status, Logs (source "paylab").',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'flutter',
+    group: 'Plugins and SDKs',
+    title: 'Flutter and Dart',
+    lead: 'Two packages: `paylab` for your Dart server, and `paylab_flutter` to show the checkout in your app.',
+    blocks: [
+      { t: 'note', kind: 'warn', text: 'Never put a secret key in a Flutter app. Anyone can pull it out of the APK or web build. The app talks to your backend; your backend talks to PayLab.' },
+      { t: 'h2', text: 'The flow' },
+      {
+        t: 'list',
+        ordered: true,
+        items: [
+          'The app asks your backend to start a payment. The backend calls `POST /payments` with a `callback_url` and returns `checkout_url`.',
+          'The app calls `PayLabCheckout.open(...)`. It closes by itself when PayLab sends the customer to your `callback_url`.',
+          'The app asks your backend to verify the reference. Only give value when the backend says `succeeded`.',
+          'Your backend also listens for webhooks, so the wallet or order updates even if the app was closed.',
+        ],
+      },
+      { t: 'h2', text: 'In the app' },
+      {
+        t: 'snippet',
+        title: 'pubspec.yaml',
+        lang: 'yaml',
+        code: `dependencies:
+  paylab_flutter:
+    git:
+      url: https://github.com/TheTechGuyDev/PayLab
+      path: sdks/flutter/paylab_flutter`,
+      },
+      {
+        t: 'snippet',
+        title: 'Open the checkout',
+        lang: 'dart',
+        code: `final result = await PayLabCheckout.open(
+  context,
+  checkoutUrl: checkoutUrl, // from your backend
+  callbackUrl: 'https://yourapp.com/paylab/done',
+);
+if (result != null && result.completed) {
+  // Ask your backend to verify result.reference
+}`,
+      },
+      { t: 'h2', text: 'On a Dart server' },
+      {
+        t: 'snippet',
+        title: 'Create and verify',
+        lang: 'dart',
+        code: `final paylab = PayLab('sk_test_...');
+final payment = await paylab.payments.create(
+  amount: 500000, // NGN 5,000 in kobo
+  email: 'ada@example.com',
+  reference: 'topup_1042',
+  callbackUrl: 'https://yourapp.com/paylab/done',
+);
+// later
+final checked = await paylab.payments.verify('topup_1042');
+if (checked.isPaid) { /* credit the wallet */ }`,
+      },
+      {
+        t: 'snippet',
+        title: 'Verify a webhook',
+        lang: 'dart',
+        code: `final event = PayLabWebhooks('whsec_...').verify(
+  rawBody: rawBody,
+  timestamp: headers['x-paylab-timestamp'],
+  signature: headers['x-paylab-signature'],
+);`,
+      },
+      { t: 'h2', text: 'Supabase backend' },
+      { t: 'p', text: 'If your app runs on Supabase, the repository has ready Edge Functions in `examples/nova-supabase`: create a payment, verify it, and a webhook that credits the wallet exactly once.' },
+    ],
+  },
+
   /* ------------------------------------------------------------------ */
   {
     slug: 'api-payments',

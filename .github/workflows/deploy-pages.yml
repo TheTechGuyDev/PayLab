@@ -36,6 +36,8 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          # Set a repository variable PAYLAB_API_URL if your Fly app has a different name.
+          NEXT_PUBLIC_API_URL: ${{ vars.PAYLAB_API_URL || 'https://paylab-api.fly.dev' }}
       - run: touch out/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,89 +1,76 @@
 'use client';
 
 import Link from 'next/link';
-import { Badge, BarChart, DataTable, PageHeader, Section, StatCard, type Column } from '@/components/ui';
-import { hourly, kycQueue, partners, platform, reconRuns, riskAlerts, type KycCase } from '@/lib/mock-admin';
-import { dateTime, naira, number } from '@/lib/format';
+import { BarChart, Notice, PageHeader, Section, StatCard } from '@/components/ui';
+import { LoadState } from '@/components/merchant-session';
+import { useApi } from '@/lib/use-api';
+import { naira, number, percent } from '@/lib/format';
 
-const kycColumns: Column<KycCase>[] = [
-  { key: 'b', header: 'Business', render: (k) => k.business },
-  { key: 't', header: 'Type', render: (k) => k.type },
-  { key: 'r', header: 'Risk', render: (k) => <Badge status={k.risk} /> },
-  { key: 's', header: 'Submitted', render: (k) => <span className="text-ink-soft">{dateTime(k.submittedAt)}</span> },
-];
+interface Overview {
+  processed_today: number;
+  payments_today: number;
+  fees_today: number;
+  success_rate: number | null;
+  fee_revenue_total: number;
+  bank_settlement_balance: number;
+  merchants: number;
+  active_merchants: number;
+  pending_kyc: number;
+  open_reviews: number;
+  payouts_processing: number;
+  webhooks_retrying: number;
+  webhooks_failed: number;
+  hourly: { hour: number; amount: number }[];
+}
 
 export default function AdminOverview() {
-  const lastRecon = reconRuns[0];
-  const net = platform.feeRevenueToday - platform.partnerCostToday;
+  const { data: o, loading, error, reload } = useApi<Overview>('/admin/overview?mode=test');
+
   return (
     <>
-      <PageHeader title="Today across all merchants" description="Platform overview · simulated data" />
+      <PageHeader title="Today across all merchants" description="Live figures from the PayLab API, test mode. All money movement is simulated." />
+      <LoadState loading={loading} error={error} onRetry={reload}>
+        {o ? (
+          <>
+            {o.open_reviews ? (
+              <Notice kind="warn">
+                {o.open_reviews} payment{o.open_reviews === 1 ? '' : 's'} on hold for review.{' '}
+                <Link href="/admin/reconciliation/" className="font-medium underline">Review now</Link>
+              </Notice>
+            ) : null}
 
-      <section aria-label="Platform totals" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total processed" value={naira(platform.processedToday, { compact: true })} note={`${number(platform.transactionsToday)} transactions`} />
-        <StatCard label="Fee revenue" value={naira(platform.feeRevenueToday)} note={`After partner bank costs: ${naira(net)}`} tone="good" />
-        <StatCard label="Active merchants" value={number(platform.activeMerchants)} note={`${platform.pendingKyc} awaiting KYC review`} />
-        <StatCard label="Open risk alerts" value={String(platform.openAlerts)} note={`${platform.highAlerts} high priority`} tone="bad" />
-      </section>
+            <section aria-label="Platform totals" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard label="Processed today" value={naira(o.processed_today, { compact: true })} note={`${number(o.payments_today)} payments`} />
+              <StatCard label="Fees earned today" value={naira(o.fees_today)} note={`All time: ${naira(o.fee_revenue_total)}`} tone="good" />
+              <StatCard label="Merchants" value={number(o.merchants)} note={`${number(o.active_merchants)} active, ${number(o.pending_kyc)} awaiting KYC`} />
+              <StatCard label="Success rate, 24 hours" value={o.success_rate === null ? 'No data' : percent(o.success_rate)} note={`${o.payouts_processing} payouts processing`} />
+            </section>
 
-      <div className="flex flex-wrap gap-4">
-        <div className="card min-w-0 flex-[2_1_520px] p-5">
-          <div className="mb-5 flex items-baseline justify-between">
-            <h2 className="text-base font-semibold">Volume by hour, today</h2>
-            <span className="text-[13px] text-ink-soft">Success rate {platform.successRate}%</span>
-          </div>
-          <BarChart
-            data={hourly.map((h) => ({ label: h.hour % 3 === 0 ? `${h.hour}h` : '', value: h.amount }))}
-            highlight={hourly.reduce((bi, h, i, arr) => (h.amount > arr[bi].amount ? i : bi), 0)}
-            label="Hourly processed volume today, peaking in the evening"
-            format={(v) => naira(v, { compact: true })}
-          />
-        </div>
-        <div className="card min-w-0 flex-[1_1_300px] p-5">
-          <h2 className="mb-4 text-base font-semibold">Bank partner health</h2>
-          <ul className="flex flex-col divide-y divide-line-soft">
-            {partners.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 py-3">
-                <div>
-                  <p className="text-sm font-medium">{p.name}</p>
-                  <p className="text-[13px] text-ink-soft">{p.services.join(', ')} · {number(p.latencyMs)} ms</p>
-                </div>
-                <Badge status={p.status}>{p.status === 'degraded' ? 'Slow' : 'Healthy'}</Badge>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-4">
-        <div className="min-w-0 flex-[3_1_520px]">
-          <Section title="KYC review queue" flush action={<Link href="/admin/kyc/" className="text-sm font-medium text-brand hover:underline">Open queue</Link>}>
-            <DataTable columns={kycColumns} rows={kycQueue.slice(0, 4)} />
-          </Section>
-        </div>
-        <div className="flex min-w-0 flex-[2_1_320px] flex-col gap-4">
-          <Section title="Reconciliation, yesterday">
-            <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-lg bg-canvas p-3"><p className="text-xs text-ink-soft">Matched</p><p className="mt-1 text-lg font-semibold">{number(lastRecon.matched)}</p></div>
-              <div className="rounded-lg bg-canvas p-3"><p className="text-xs text-ink-soft">Unmatched</p><p className="mt-1 text-lg font-semibold text-bad-ink">{lastRecon.unmatched}</p></div>
-              <div className="rounded-lg bg-canvas p-3"><p className="text-xs text-ink-soft">Ledger vs bank</p><p className="mt-1 text-lg font-semibold">{naira(lastRecon.difference)}</p></div>
+            <div className="flex flex-wrap gap-4">
+              <div className="card min-w-0 flex-[2_1_520px] p-5">
+                <h2 className="mb-5 text-base font-semibold">Volume by hour, today</h2>
+                <BarChart
+                  data={o.hourly.map((h) => ({ label: h.hour % 3 === 0 ? `${h.hour}h` : '', value: h.amount }))}
+                  highlight={o.hourly.reduce((bi, h, i, arr) => (h.amount > arr[bi].amount ? i : bi), 0)}
+                  label="Processed volume for each hour of today, Lagos time"
+                  format={(v) => naira(v, { compact: true })}
+                />
+              </div>
+              <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
+                <Section title="Money held at the partner bank">
+                  <p className="text-2xl font-semibold">{naira(o.bank_settlement_balance)}</p>
+                  <p className="mt-1 text-[13px] text-ink-soft">The simulated settlement account balance. It should equal everything we owe merchants plus our fees.</p>
+                  <Link href="/admin/ledger/" className="mt-3 inline-block text-sm font-medium text-brand hover:underline">Check the ledger</Link>
+                </Section>
+                <Section title="Webhook deliveries">
+                  <p className="text-sm">{number(o.webhooks_retrying)} retrying, {number(o.webhooks_failed)} gave up</p>
+                  <Link href="/admin/webhooks/" className="mt-3 inline-block text-sm font-medium text-brand hover:underline">See endpoints</Link>
+                </Section>
+              </div>
             </div>
-            <Link href="/admin/reconciliation/" className="mt-4 inline-block text-sm font-medium text-brand hover:underline">Review unmatched items</Link>
-          </Section>
-          <Section title="Risk alerts" action={<Link href="/admin/risk/" className="text-sm font-medium text-brand hover:underline">See all</Link>}>
-            <ul className="flex flex-col gap-3">
-              {riskAlerts.filter((a) => a.status !== 'closed').slice(0, 3).map((a) => (
-                <li key={a.id} className={`rounded-lg p-3 ${a.severity === 'high' ? 'bg-bad-bg' : 'bg-warn-bg'}`}>
-                  <p className={`text-sm font-medium ${a.severity === 'high' ? 'text-bad-ink' : 'text-warn-ink'}`}>
-                    {a.severity === 'high' ? 'High' : 'Medium'} · {a.rule}
-                  </p>
-                  <p className="mt-1 text-[13px] text-ink">{a.merchant}: {a.detail}</p>
-                </li>
-              ))}
-            </ul>
-          </Section>
-        </div>
-      </div>
+          </>
+        ) : null}
+      </LoadState>
     </>
   );
 }

@@ -21,6 +21,7 @@ export default function RiskPage() {
   return (
     <>
       <PageHeader title="Risk and AML" description="Alerts raised by the rules engine. Every decision here is recorded for compliance reporting." />
+      <Notice kind="info">Sample data. This screen goes live once PayLab has a licensed bank partner and real KYC checks.</Notice>
       <Section title="Alerts" flush>
         <ul className="divide-y divide-line-soft">
           {riskAlerts.map((a) => (

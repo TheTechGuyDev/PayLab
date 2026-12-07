@@ -3,39 +3,41 @@
 import { useState } from 'react';
 import { Badge, DetailRows, Modal } from './ui';
 import { RefundModal } from './merchant-modals';
-import type { Transaction } from '@/lib/mock-merchant';
+import type { Payment } from '@/lib/types';
 import { dateTime, naira } from '@/lib/format';
 
-export function TransactionDrawer({ tx, onClose }: { tx: Transaction | null; onClose: () => void }) {
+const channelName: Record<string, string> = { bank_transfer: 'Bank transfer', virtual_account: 'Virtual account', card: 'Card' };
+
+export function TransactionDrawer({ tx, onClose, onChanged }: { tx: Payment | null; onClose: () => void; onChanged?: () => void }) {
   const [refund, setRefund] = useState(false);
   if (!tx) return null;
+  const paid = !!tx.paid_at;
   const timeline = [
     { label: 'Payment created', done: true },
-    { label: 'Customer chose bank transfer', done: true },
-    { label: 'Bank credit received', done: tx.status !== 'pending' && tx.status !== 'failed' },
-    { label: 'Confirmed with bank status query', done: tx.status === 'successful' || tx.status === 'refunded' },
-    { label: 'Webhook payment.succeeded delivered', done: tx.status === 'successful' || tx.status === 'refunded' },
+    { label: 'Money received from the bank', done: paid || tx.status === 'requires_review' },
+    { label: 'Confirmed and recorded in the ledger', done: paid },
+    { label: 'payment.succeeded webhook sent', done: paid },
   ];
+  const refundable = (tx.amount_received ?? 0) - tx.refunded_amount;
   return (
     <>
-      <Modal open={!!tx && !refund} title={tx.reference} onClose={onClose} side>
+      <Modal open={!refund} title={tx.reference} onClose={onClose} side>
         <div className="flex flex-col gap-6">
           <div>
             <p className="font-display text-3xl font-semibold">{naira(tx.amount)}</p>
-            <div className="mt-2">
-              <Badge status={tx.status} />
-            </div>
+            <div className="mt-2"><Badge status={tx.status} /></div>
           </div>
           <DetailRows
             rows={[
-              ['Customer', tx.customer.name],
-              ['Email', tx.customer.email],
-              ['Channel', tx.channel],
-              ['Sender bank', tx.senderBank ?? '-'],
+              ['Customer', tx.email],
+              ['Channel', tx.channel ? channelName[tx.channel] : 'Not paid yet'],
+              ['Received', tx.amount_received === null ? '-' : naira(tx.amount_received)],
               ['PayLab fee', naira(tx.fee)],
-              ['You receive', naira(tx.amount - tx.fee)],
-              ['Date', dateTime(tx.createdAt)],
-              ['Transaction ID', <span key="id" className="font-mono text-xs">{tx.id}</span>],
+              ['You receive', tx.amount_received === null ? '-' : naira(tx.amount_received - tx.fee)],
+              ...(tx.refunded_amount ? ([['Refunded', naira(tx.refunded_amount)]] as [string, string][]) : []),
+              ...(tx.failure_reason ? ([['Reason', tx.failure_reason.replace(/_/g, ' ')]] as [string, string][]) : []),
+              ['Created', dateTime(tx.created_at)],
+              ['Payment ID', <span key="id" className="font-mono text-xs">{tx.id}</span>],
             ]}
           />
           <div>
@@ -49,17 +51,16 @@ export function TransactionDrawer({ tx, onClose }: { tx: Transaction | null; onC
               ))}
             </ol>
           </div>
-          {tx.status === 'successful' ? (
-            <button type="button" className="btn-secondary" onClick={() => setRefund(true)}>
-              Refund this payment
-            </button>
+          {(tx.status === 'succeeded' || tx.status === 'partially_refunded') && refundable > 0 ? (
+            <button type="button" className="btn-secondary" onClick={() => setRefund(true)}>Refund this payment</button>
           ) : null}
         </div>
       </Modal>
       <RefundModal
         open={refund}
-        reference={tx.reference}
-        max={tx.amount}
+        payment={tx.id}
+        max={refundable}
+        onDone={onChanged}
         onClose={() => {
           setRefund(false);
           onClose();

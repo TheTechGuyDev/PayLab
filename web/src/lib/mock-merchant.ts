@@ -2,7 +2,7 @@ import { BANKS, FIRST_NAMES, LAST_NAMES, minutesAgo, seeded } from './seed';
 
 /**
  * Sample data for the merchant dashboard.
- * Phase 7 replaces every export here with calls to the PayLab API.
+ * Sample data for demo mode ("Explore the demo") and the static preview.
  */
 
 export type TxStatus = 'successful' | 'pending' | 'failed' | 'refunded' | 'review';

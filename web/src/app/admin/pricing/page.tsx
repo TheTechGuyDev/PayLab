@@ -7,6 +7,7 @@ export default function PricingPage() {
   return (
     <>
       <PageHeader title="Pricing and fees" description="Plans merchants are on. Changes need super admin approval and apply from the next day." />
+      <Notice kind="info">Sample data. This screen goes live once PayLab has a licensed bank partner and real KYC checks.</Notice>
       <Notice kind="info">Proposed prices from the blueprint. Confirm them against partner bank costs before going live.</Notice>
       <Section title="Plans" flush>
         <div className="overflow-x-auto">

@@ -21,6 +21,7 @@ export default function KycPage() {
   return (
     <>
       <PageHeader title="KYC review" description="Check each business before it can take live payments. Decisions are logged with your name." />
+      <Notice kind="info">Sample data. This screen goes live once PayLab has a licensed bank partner and real KYC checks.</Notice>
       <div className="grid gap-4 lg:grid-cols-2">
         {kycQueue.map((k) => {
           const decision = decisions[k.id];

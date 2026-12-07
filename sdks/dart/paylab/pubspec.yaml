@@ -1,0 +1,16 @@
+name: paylab
+description: Official Dart client for the PayLab payments API. Payments, virtual accounts, payouts, refunds and webhook verification. For servers and backends; never ship a secret key in an app.
+version: 0.1.0
+homepage: https://thetechguydev.github.io/PayLab/docs/
+repository: https://github.com/TheTechGuyDev/PayLab
+
+environment:
+  sdk: ^3.0.0
+
+dependencies:
+  crypto: ^3.0.3
+  http: ^1.2.0
+
+dev_dependencies:
+  lints: ^4.0.0
+  test: ^1.25.0

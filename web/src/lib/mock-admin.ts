@@ -2,7 +2,7 @@ import { BANKS, FIRST_NAMES, LAST_NAMES, minutesAgo, seeded } from './seed';
 
 /**
  * Sample data for the PayLab internal admin console.
- * Phase 7 replaces these with admin API calls.
+ * Sample data for demo mode and the admin screens that need a bank partner first.
  */
 
 const r = seeded(4242);

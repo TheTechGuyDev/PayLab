@@ -1,0 +1,20 @@
+name: paylab_flutter
+description: Opens the PayLab checkout inside your Flutter app and tells you when the customer is done. No secret key in the app.
+version: 0.1.0
+homepage: https://thetechguydev.github.io/PayLab/docs/flutter/
+repository: https://github.com/TheTechGuyDev/PayLab
+
+environment:
+  sdk: ^3.0.0
+  flutter: ">=3.16.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  url_launcher: ^6.2.0
+  webview_flutter: ^4.7.0
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+  flutter_test:
+    sdk: flutter
