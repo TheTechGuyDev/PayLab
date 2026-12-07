@@ -23,7 +23,9 @@ export const config = {
     return Number(process.env.PORT ?? 8080);
   },
   get databaseUrl() {
-    return required('DATABASE_URL');
+    // sslmode=require means "verify the certificate" in today's pg driver; say so explicitly
+    // so the driver stops warning about its upcoming change. Neon's certificates verify fine.
+    return required('DATABASE_URL').replace(/([?&]sslmode=)(require|prefer|verify-ca)\b/, '$1verify-full');
   },
   get jwtSecret() {
     const s = required('JWT_SECRET');
