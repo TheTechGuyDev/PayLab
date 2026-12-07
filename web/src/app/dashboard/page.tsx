@@ -24,6 +24,12 @@ function greeting() {
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
+/** Settlement runs daily at 17:00 Lagos time. */
+function settleDay() {
+  const hour = Number(new Date().toLocaleString('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', hour12: false }));
+  return hour >= 17 ? 'tomorrow' : 'today';
+}
+
 export default function MerchantHome() {
   const { me, base } = useSession();
   const summary = useApi<Summary>(`${base}/summary`);
@@ -49,9 +55,9 @@ export default function MerchantHome() {
       <TestBanner />
 
       <section aria-label="Summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Collected today" value={s ? naira(s.collected_today) : '...'} note={s ? `${s.payments_today} payments` : undefined} tone="good" />
+        <StatCard label="Collected today" value={s ? naira(s.collected_today) : '...'} note={s ? `${s.payments_today} ${s.payments_today === 1 ? 'payment' : 'payments'}` : undefined} tone="good" />
         <StatCard label="Available balance" value={s ? naira(s.balances.available) : '...'} note="Ready to pay out" />
-        <StatCard label="Pending settlement" value={s ? naira(s.balances.pending) : '...'} note="Settles today at 5:00 pm" />
+        <StatCard label="Pending settlement" value={s ? naira(s.balances.pending) : '...'} note={`Settles ${settleDay()} at 5:00 pm`} />
         <StatCard label="Success rate" value={s?.success_rate != null ? `${s.success_rate}%` : '-'} note="Last 7 days" />
       </section>
       {s && s.balances.reserved > 0 ? (
