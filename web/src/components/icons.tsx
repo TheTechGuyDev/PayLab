@@ -54,12 +54,24 @@ export function Icon({ name, size = 18, label, className = '' }: { name: IconNam
   );
 }
 
+/** The PayLab mark: a 3D "P" drawn as one line. */
+export function LogoMark({ size = 32, dark = false }: { size?: number; dark?: boolean }) {
+  const outer = dark ? '#FFFFFF' : '#062A22';
+  const inner = dark ? '#2FD4A2' : '#12A37A';
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <path d="M15 58V19.5L32 9.7l17 9.8v19.6l-17 9.8-8-4.6" fill="none" stroke={outer} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />
+      <path d="M24 25.3l8-4.6 8 4.6v8.4" fill="none" stroke={inner} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function Logo({ dark = false, sub }: { dark?: boolean; sub?: string }) {
   return (
-    <span className="flex items-center gap-2.5">
-      <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-bright font-display text-sm font-semibold text-white">P</span>
+    <span className="flex items-center gap-2">
+      <LogoMark size={30} dark={dark} />
       <span className="flex flex-col leading-tight">
-        <span className={`font-display text-lg font-semibold ${dark ? 'text-white' : 'text-ink'}`}>PayLab</span>
+        <span className={`font-display text-lg font-semibold tracking-tight ${dark ? 'text-white' : 'text-ink'}`}>PayLab</span>
         {sub ? <span className="text-[11px] text-[#8B96A5]">{sub}</span> : null}
       </span>
     </span>

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Logo } from '@/components/icons';
+import { Logo, LogoMark } from '@/components/icons';
 
 export function SiteHeader() {
   return (
@@ -30,7 +30,7 @@ export function SiteFooter() {
     <footer className="bg-lagoon-deep text-lagoon-mist">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-[2fr_1fr_1fr_1fr]">
         <div>
-          <p className="font-brick text-2xl font-bold text-white">PayLab</p>
+          <p className="flex items-center gap-2 font-brick text-2xl font-bold text-white"><LogoMark size={32} dark />PayLab</p>
           <p className="mt-3 max-w-xs text-sm leading-6">
             Payment infrastructure for Nigerian platforms. In simulation: live payments start after CBN authorisation and a licensed partner bank.
           </p>
